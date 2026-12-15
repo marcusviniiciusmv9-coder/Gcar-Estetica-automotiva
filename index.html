@@ -123,7 +123,7 @@ a.zap{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:10p
 <div class="row2"><div><h2>Novo custo</h2><div class="card"><form id="fc"><label>Nome<input name="n" autocomplete="off"></label><label>Valor (R$)<input name="v" inputmode="decimal" autocomplete="off"></label><label>Especificação (aparece ao cliente, só produtos)<input name="e" autocomplete="off"></label><label>Tipo<select name="t"><option value="f">Fixo por mês</option><option value="v">Por lavagem (produto)</option></select></label><button class="p" type="submit">Adicionar</button></form></div></div>
 <div><h2>Alterar PIN</h2><div class="card"><form id="fk"><label>Novo PIN<input name="k" type="password" inputmode="numeric" autocomplete="off"></label><button class="p" type="submit">Salvar PIN</button></form><div id="mk" role="status"></div></div></div></div></section>
 <section class="tela" id="t-serv"><div class="tag">Catálogo</div><h1>Serviços e preços</h1>
-<p class="lead">O preço é copiado para o agendamento na hora da reserva, então alterar o catálogo não muda reservas antigas.</p>
+<p class="lead">Edite o preço e a duração diretamente na tabela. Ao salvar, os novos horários passam a valer para os próximos agendamentos. Reservas já feitas mantêm a duração original.</p>
 <div class="card tw" id="svs"></div><h2>Novo serviço</h2>
 <div class="card"><form id="fs"><label>Nome<input name="n" autocomplete="off"></label><label>Preço (R$)<input name="p" inputmode="decimal" autocomplete="off"></label><label>Duração (min)<input name="d" inputmode="numeric" autocomplete="off"></label><button class="p" type="submit">Adicionar serviço</button></form></div></section>
 <section class="tela" id="t-plan"><h1>Planilhas</h1>
@@ -253,7 +253,7 @@ return"<tr><td>"+br(a.dt)+" "+a.h+"</td><td>"+esc(a.nome)+'<br><small class="mut
 reg();
 $("#cs").innerHTML=stats([["Custos fixos / mês",R(cf())],["Produtos por lavagem",R(cv())],["Margem por lavagem (preço médio)",R(avgP()-cv())]]);
 $("#cts").innerHTML=tb(["Item","Tipo","Reposição (R$)","Rende (lavagens)","Custo por lavagem (R$)","Especificação (cliente)",""],S.cu.map(function(c){return"<tr><td>"+esc(c.n)+"</td><td>"+(c.t==="f"?"Fixo / mês":"Por lavagem")+'</td>'+(c.r!=null?'<td><input data-cr="'+c.id+'" value="'+String(c.r).replace(".",",")+'" inputmode="decimal"></td><td><input data-cy="'+c.id+'" value="'+c.y+'" inputmode="numeric"></td><td>'+R(c.v)+'</td>':'<td>—</td><td>—</td><td><input data-cv="'+c.id+'" value="'+String(c.v).replace(".",",")+'" inputmode="decimal"></td>')+'<td>'+(c.t==="v"?'<input data-ce="'+c.id+'" value="'+esc(c.e||"")+'" style="width:220px">':"—")+"</td><td>"+bt("dc",c.id,"Excluir")+"</td></tr>"}),"Nenhum custo.");
-$("#svs").innerHTML=tb(["Serviço","Preço (R$)","Duração"],S.sv.map(function(s){return"<tr><td>"+esc(s.n)+'</td><td><input data-sp="'+s.id+'" value="'+String(s.p).replace(".",",")+'" inputmode="decimal"></td><td>'+s.d+" min</td></tr>"}),"");
+$("#svs").innerHTML=tb(["Serviço","Preço (R$)","Duração (min)"],S.sv.map(function(s){return "<tr><td>"+esc(s.n)+"</td><td><input data-sp='"+s.id+"' value='"+String(s.p).replace(".",",")+"' inputmode='decimal'></td><td><input data-sd='"+s.id+"' type='number' min='1' step='1' value='"+s.d+"' inputmode='numeric' style='width:90px'></td></tr>"}),"");
 $("#csv").innerHTML=tb(["Serviço","Duração","Preço"],S.sv.map(function(s){return"<tr><td>"+esc(s.n)+"</td><td>"+s.d+" min</td><td>"+R(s.p)+"</td></tr>"}),"");
 var o=S.sv.map(function(s){return'<option value="'+s.id+'">'+esc(s.n)+" · "+R(s.p)+"</option>"}).join("");
 [$("#fa").elements.sv,$("#fl").elements.sv].forEach(function(e){var c=e.value;e.innerHTML=o;if(c)e.value=c});
@@ -280,7 +280,8 @@ $("#fs").addEventListener("submit",function(e){e.preventDefault();var f=e.target
 document.addEventListener("change",function(e){var i=e.target,v=num(i.value);
 if(i.dataset.cv){var c=S.cu.filter(function(x){return x.id==i.dataset.cv})[0];if(c&&v>=0)c.v=v}
 else if(i.dataset.cr||i.dataset.cy){var k=i.dataset.cr||i.dataset.cy,c2=S.cu.filter(function(x){return x.id==k})[0];if(c2){if(i.dataset.cr&&v>=0)c2.r=v;if(i.dataset.cy&&v>0)c2.y=v;c2.v=Math.round(c2.r/c2.y*100)/100}}
-else if(i.dataset.sp){var s=S.sv.filter(function(x){return x.id==i.dataset.sp})[0];if(s&&v>0)s.p=v}else return;save();render()});
+else if(i.dataset.sp){var s=S.sv.filter(function(x){return x.id==i.dataset.sp})[0];if(s&&v>0)s.p=v}
+else if(i.dataset.sd){var s2=S.sv.filter(function(x){return x.id==i.dataset.sd})[0],d=parseInt(i.value,10);if(s2&&Number.isFinite(d)&&d>0)s2.d=d;else{render();return}}else return;save();render()});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b)return;var id=+b.dataset.id,k=b.dataset.act,a=S.ag.filter(function(x){return x.id===id})[0];
 if(k==="mm")YM.m=id;else if(k==="py")YM.y--;else if(k==="ny")YM.y++;else if(k==="pg"){var m=S.mv.filter(function(x){return x.id===id})[0];if(m&&!m.pg)m.pg={f:$("#fp"+id).value,d:today()}}
 else if(k==="dc")S.cu=S.cu.filter(function(x){return x.id!==id});
